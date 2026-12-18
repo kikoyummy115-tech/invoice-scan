@@ -49,7 +49,7 @@
         <div>
           <a
             href="{{ url_for('index') }}"
-            class="text-3xl font-bold brand-text tracking-tight"
+            class="text-3xl font-bold brand-text tracking-tight flex items-center"
           >
             CAVI AI<span class="text-emerald-500">.</span>
           </a>
@@ -233,10 +233,15 @@
               muted
               class="w-full max-h-[65vh] object-contain"
             ></video>
+
+            <canvas
+              id="detectionCanvas"
+              class="absolute inset-0 w-full h-full pointer-events-none"
+            ></canvas>
           </div>
 
           <p id="cameraMessage" class="text-sm text-base-content/60 mt-3">
-            Starting camera...
+            Position your receipt inside the camera.
           </p>
 
           <div class="modal-action">
