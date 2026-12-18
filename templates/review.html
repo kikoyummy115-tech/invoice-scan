@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="en" data-theme="forest">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <title>Review Receipt | CAVI AI</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/daisyui@5" rel="stylesheet" />
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+
+    <style>
+      :root {
+        --receipt-green: #064e3b;
+        --receipt-jade: #047857;
+        --receipt-bg: #f5f7f4;
+      }
+
+      body {
+        background: var(--receipt-bg);
+      }
+
+      .btn-primary {
+        background: var(--receipt-green);
+        border-color: var(--receipt-green);
+        color: white;
+      }
+
+      .btn-primary:hover {
+        background: #065f46;
+        border-color: #065f46;
+      }
+
+      .brand-text {
+        color: var(--receipt-green);
+      }
+
+      .input,
+      .select {
+        background: white;
+      }
+    </style>
+  </head>
+
+  <body class="min-h-screen text-slate-800">
+    <div class="max-w-4xl mx-auto px-4 py-10">
+      <!-- Header -->
+      <div class="mb-8 flex items-center justify-between">
+        <a
+          href="{{ url_for('index') }}"
+          class="text-2xl font-bold brand-text tracking-tight"
+        >
+          ReceiptAI<span class="text-emerald-500">.</span>
+        </a>
+
+        <span
+          class="badge badge-outline border-emerald-700 text-emerald-800 p-3"
+        >
+          Review & Confirm
+        </span>
+      </div>
+
+      <!-- Title -->
+      <div class="mb-8">
+        <p
+          class="text-sm font-semibold uppercase tracking-widest text-emerald-700 mb-2"
+        >
+          AI Extraction
+        </p>
+
+        <h1 class="text-3xl md:text-4xl font-bold tracking-tight">
+          Review your receipt
+        </h1>
+
+        <p class="text-slate-500 mt-2">
+          Verify the extracted information before saving it.
+        </p>
+      </div>
+
+      <!-- Flash Messages -->
+      {% with messages = get_flashed_messages(with_categories=true) %} {% for
+      category, message in messages %}
+      <div class="alert alert-error mb-5">
+        <span>{{ message }}</span>
+      </div>
+      {% endfor %} {% endwith %}
+
+      <form method="POST" id="reviewForm">
+        <!-- Receipt Information -->
+        <div class="card bg-white shadow-sm border border-slate-200 mb-7">
+          <div class="card-body p-6 md:p-8">
+            <div class="flex items-center gap-3 mb-6">
+              <div class="bg-emerald-50 text-emerald-800 rounded-xl p-3">
+                <span class="text-xl">▤</span>
+              </div>
+
+              <div>
+                <h2 class="text-xl font-bold">Receipt information</h2>
+                <p class="text-sm text-slate-500">
+                  General details extracted by AI
+                </p>
+              </div>
+            </div>
+
+            <div class="grid md:grid-cols-2 gap-5">
+              <label class="form-control">
+                <span class="label-text font-semibold mb-2">Merchant</span>
+                <input
+                  name="merchant"
+                  value="{{ data.merchant }}"
+                  required
+                  class="input input-bordered w-full"
+                  placeholder="Merchant name"
+                />
+              </label>
+
+              <label class="form-control">
+                <span class="label-text font-semibold mb-2">Expense date</span>
+                <input
+                  type="date"
+                  name="expense_date"
+                  value="{{ data.expense_date }}"
+                  required
+                  class="input input-bordered w-full"
+                />
+              </label>
+
+              <label class="form-control">
+                <span class="label-text font-semibold mb-2">Total amount</span>
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0.01"
+                  name="amount"
+                  value="{{ data.amount }}"
+                  required
+                  class="input input-bordered w-full"
+                />
+              </label>
+
+              <label class="form-control">
+                <span class="label-text font-semibold mb-2">Currency</span>
+                <input
+                  name="currency"
+                  value="{{ data.currency }}"
+                  required
+                  maxlength="10"
+                  class="input input-bordered w-full"
+                  placeholder="USD"
+                />
+              </label>
+
+              <label class="form-control md:col-span-2">
+                <span class="label-text font-semibold mb-2">Category</span>
+                <!-- prettier-ignore -->
+                <select name="category" class="select select-bordered w-full">
+
+                  {% for category in categories %}
+                  <option
+                    value="{{ category }}"
+                    {% if category=="data.category" %}selected{% endif %}
+                  >
+                    {{ category }}
+                  </option>
+
+                  {% endfor %}
+                </select>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Receipt Items -->
+        <div class="card bg-white shadow-sm border border-slate-200 mb-7">
+          <div class="card-body p-6 md:p-8">
+            <div
+              class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 mb-6"
+            >
+              <div>
+                <h2 class="text-xl font-bold">Receipt items</h2>
+                <p class="text-sm text-slate-500 mt-1">
+                  Review individual products and their prices.
+                </p>
+              </div>
+
+              <button
+                type="button"
+                id="addItem"
+                class="btn btn-outline border-emerald-800 text-emerald-800 hover:bg-emerald-800 hover:text-white"
+              >
+                + Add item
+              </button>
+            </div>
+
+            <div id="itemsContainer" class="space-y-4">
+              {% for item in items %}
+
+              <div class="item-row border border-slate-200 rounded-xl p-4">
+                <div class="flex justify-between items-center mb-4">
+                  <span class="font-semibold text-sm text-emerald-800">
+                    Item {{ loop.index }}
+                  </span>
+
+                  <button
+                    type="button"
+                    class="remove-item btn btn-ghost btn-xs text-red-500"
+                  >
+                    Remove
+                  </button>
+                </div>
+
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+                  <label class="form-control col-span-2">
+                    <span class="label-text mb-1">Product name</span>
+                    <input
+                      name="product_name[]"
+                      value="{{ item.get('product_name') or '' }}"
+                      required
+                      class="input input-bordered input-sm w-full"
+                      placeholder="Coffee"
+                    />
+                  </label>
+
+                  <label class="form-control">
+                    <span class="label-text mb-1">Quantity</span>
+                    <input
+                      type="number"
+                      name="quantity[]"
+                      value="{{ item.get('quantity') or 1 }}"
+                      min="0.001"
+                      step="0.001"
+                      required
+                      class="input input-bordered input-sm w-full"
+                    />
+                  </label>
+
+                  <label class="form-control">
+                    <span class="label-text mb-1">Unit</span>
+                    <input
+                      name="unit[]"
+                      value="{{ item.get('unit') or 'piece' }}"
+                      required
+                      class="input input-bordered input-sm w-full"
+                      placeholder="piece"
+                    />
+                  </label>
+
+                  <label class="form-control col-span-2">
+                    <span class="label-text mb-1">Unit price</span>
+                    <input
+                      type="number"
+                      name="unit_price[]"
+                      value="{{ item.get('unit_price') or 0 }}"
+                      min="0"
+                      step="0.01"
+                      required
+                      class="input input-bordered input-sm w-full"
+                    />
+                  </label>
+
+                  <div class="col-span-2 flex flex-col justify-end">
+                    <span class="label-text mb-2">Line total</span>
+                    <div class="line-total font-bold text-lg brand-text">
+                      0.00
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {% endfor %}
+            </div>
+
+            <div
+              class="border-t border-slate-200 mt-6 pt-5 flex justify-between items-center"
+            >
+              <span class="font-semibold text-slate-600">
+                Number of items
+              </span>
+
+              <span id="itemCount" class="font-bold brand-text">0</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Actions -->
+        <div class="flex flex-col-reverse sm:flex-row gap-3">
+          <a href="{{ url_for('index') }}" class="btn btn-ghost flex-1">
+            Cancel
+          </a>
+
+          <button type="submit" class="btn btn-primary flex-1">
+            Confirm and Save Expense →
+          </button>
+        </div>
+      </form>
+
+      <p class="text-center text-xs text-slate-400 mt-8">
+        ReceiptAI · AI-assisted expense management
+      </p>
+    </div>
+
+    <script>
+      const container = document.getElementById("itemsContainer");
+      const addButton = document.getElementById("addItem");
+
+      function updateRow(row) {
+        const quantity =
+          parseFloat(row.querySelector('[name="quantity[]"]').value) || 0;
+
+        const price =
+          parseFloat(row.querySelector('[name="unit_price[]"]').value) || 0;
+
+        const total = quantity * price;
+
+        row.querySelector(".line-total").textContent = total.toFixed(2);
+      }
+
+      function updateAll() {
+        const rows = container.querySelectorAll(".item-row");
+
+        rows.forEach((row, index) => {
+          row.querySelector(".font-semibold.text-sm").textContent =
+            `Item ${index + 1}`;
+
+          updateRow(row);
+        });
+
+        document.getElementById("itemCount").textContent = rows.length;
+      }
+
+      function addItem() {
+        const row = document.createElement("div");
+
+        row.className = "item-row border border-slate-200 rounded-xl p-4";
+
+        row.innerHTML = `
+            <div class="flex justify-between items-center mb-4">
+                <span class="font-semibold text-sm text-emerald-800">New item</span>
+                <button type="button"
+                    class="remove-item btn btn-ghost btn-xs text-red-500">
+                    Remove
+                </button>
+            </div>
+
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+
+                <label class="form-control col-span-2">
+                    <span class="label-text mb-1">Product name</span>
+                    <input name="product_name[]" required
+                        class="input input-bordered input-sm w-full"
+                        placeholder="Product name">
+                </label>
+
+                <label class="form-control">
+                    <span class="label-text mb-1">Quantity</span>
+                    <input type="number" name="quantity[]"
+                        value="1" min="0.001" step="0.001" required
+                        class="input input-bordered input-sm w-full">
+                </label>
+
+                <label class="form-control">
+                    <span class="label-text mb-1">Unit</span>
+                    <input name="unit[]" value="piece" required
+                        class="input input-bordered input-sm w-full">
+                </label>
+
+                <label class="form-control col-span-2">
+                    <span class="label-text mb-1">Unit price</span>
+                    <input type="number" name="unit_price[]"
+                        value="0" min="0" step="0.01" required
+                        class="input input-bordered input-sm w-full">
+                </label>
+
+                <div class="col-span-2 flex flex-col justify-end">
+                    <span class="label-text mb-2">Line total</span>
+                    <div class="line-total font-bold text-lg brand-text">0.00</div>
+                </div>
+
+            </div>
+        `;
+
+        container.appendChild(row);
+        updateAll();
+      }
+
+      addButton.addEventListener("click", addItem);
+
+      container.addEventListener("input", (event) => {
+        const row = event.target.closest(".item-row");
+
+        if (row) updateRow(row);
+      });
+
+      container.addEventListener("click", (event) => {
+        if (event.target.closest(".remove-item")) {
+          event.target.closest(".item-row").remove();
+          updateAll();
+        }
+      });
+
+      updateAll();
+    </script>
+  </body>
+</html>

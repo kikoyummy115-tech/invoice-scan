@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="en" data-theme="forest">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <title>CAVI AI</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/daisyui@5" rel="stylesheet" />
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+
+    <style>
+      :root {
+        --receipt-green: #064e3b;
+        --receipt-jade: #047857;
+        --receipt-bg: #f5f7f4;
+      }
+
+      body {
+        background: var(--receipt-bg);
+      }
+
+      .btn-primary {
+        background: var(--receipt-green);
+        border-color: var(--receipt-green);
+        color: white;
+      }
+
+      .btn-primary:hover {
+        background: #065f46;
+        border-color: #065f46;
+      }
+
+      .brand-text {
+        color: var(--receipt-green);
+      }
+    </style>
+  </head>
+
+  <body class="min-h-screen text-slate-800">
+    <div class="max-w-7xl mx-auto px-4 py-8 md:px-8">
+      <!-- Navbar -->
+      <header class="flex flex-wrap justify-between items-center gap-4 mb-10">
+        <div>
+          <a
+            href="{{ url_for('index') }}"
+            class="text-3xl font-bold brand-text tracking-tight"
+          >
+            CAVI AI<span class="text-emerald-500">.</span>
+          </a>
+
+          <p class="text-sm text-slate-500 mt-1">
+            Intelligent expense management
+          </p>
+        </div>
+
+        <a
+          href="{{ url_for('export') }}"
+          class="btn btn-outline border-emerald-800 text-emerald-800 hover:bg-emerald-800 hover:text-white"
+        >
+          Export Excel
+        </a>
+      </header>
+
+      <!-- Flash Messages -->
+      {% with messages = get_flashed_messages(with_categories=true) %} {% for
+      category, message in messages %}
+      <div
+        class="alert {{ 'alert-success' if category == 'success' else 'alert-error' }} mb-5"
+      >
+        <span>{{ message }}</span>
+      </div>
+      {% endfor %} {% endwith %}
+
+      <!-- Welcome -->
+      <section class="mb-8">
+        <p
+          class="text-sm font-semibold uppercase tracking-widest text-emerald-700 mb-2"
+        >
+          Overview
+        </p>
+
+        <h1 class="text-3xl md:text-4xl font-bold tracking-tight">
+          Your expenses, organized.
+        </h1>
+
+        <p class="text-slate-500 mt-2">
+          Track your spending and let AI handle receipt data entry.
+        </p>
+      </section>
+
+      <!-- Statistics -->
+      <section class="grid md:grid-cols-2 gap-5 mb-8">
+        <div class="card bg-white shadow-sm border border-slate-200">
+          <div class="card-body">
+            <div class="flex justify-between items-center">
+              <p class="text-slate-500 font-medium">Total expenses</p>
+
+              <div class="bg-emerald-50 text-emerald-800 rounded-xl p-3">$</div>
+            </div>
+
+            <h2 class="text-3xl font-bold brand-text mt-2">
+              {{ "%.2f"|format(total) }}
+            </h2>
+
+            <p class="text-xs text-slate-400">Combined recorded amounts</p>
+          </div>
+        </div>
+
+        <div class="card bg-white shadow-sm border border-slate-200">
+          <div class="card-body">
+            <div class="flex justify-between items-center">
+              <p class="text-slate-500 font-medium">Total receipts</p>
+
+              <div class="bg-emerald-50 text-emerald-800 rounded-xl p-3">▤</div>
+            </div>
+
+            <h2 class="text-3xl font-bold brand-text mt-2">{{ count }}</h2>
+
+            <p class="text-xs text-slate-400">Successfully saved receipts</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Upload -->
+      <!-- Upload and scan -->
+      <section class="card bg-base-100 shadow-sm border border-base-200 mb-8">
+        <div class="card-body">
+          <div>
+            <p
+              class="text-sm font-semibold tracking-widest uppercase text-emerald-800"
+            >
+              Receipt capture
+            </p>
+            <h2 class="card-title text-2xl text-emerald-950 mt-1">
+              Add an expense
+            </h2>
+            <p class="text-sm text-base-content/60 mt-1">
+              Upload an existing receipt or scan one using your camera.
+            </p>
+          </div>
+
+          <form
+            id="uploadForm"
+            action="{{ url_for('upload') }}"
+            method="POST"
+            enctype="multipart/form-data"
+            class="mt-4"
+          >
+            <input
+              id="receiptInput"
+              type="file"
+              name="receipt"
+              accept=".jpg,.jpeg,.png,.webp"
+              required
+              class="file-input file-input-bordered w-full"
+            />
+
+            <button
+              type="submit"
+              id="uploadButton"
+              class="btn w-full mt-3 bg-emerald-900 hover:bg-emerald-950 text-white border-none"
+            >
+              Upload receipt
+            </button>
+          </form>
+
+          <div class="divider text-base-content/40">OR</div>
+
+          <button
+            type="button"
+            id="openCamera"
+            class="btn btn-outline border-emerald-800 text-emerald-900 hover:bg-emerald-900 hover:text-white hover:border-emerald-900 w-full"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              class="w-5 h-5"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              stroke-width="1.8"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M3 8.5A1.5 1.5 0 014.5 7h2l1.2-2h8.6l1.2 2h2A1.5 1.5 0 0121 8.5v10a1.5 1.5 0 01-1.5 1.5h-15A1.5 1.5 0 013 18.5v-10z"
+              />
+              <circle cx="12" cy="13" r="3.5" />
+            </svg>
+            Scan receipt with camera
+          </button>
+
+          <p class="text-xs text-center text-base-content/50 mt-2">
+            Camera access is required. Works on supported mobile and desktop
+            browsers.
+          </p>
+        </div>
+      </section>
+
+      <!-- Camera dialog -->
+      <dialog id="cameraModal" class="modal">
+        <div class="modal-box max-w-2xl">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h3 class="font-bold text-xl text-emerald-950">
+                Scan your receipt
+              </h3>
+              <p class="text-sm text-base-content/60">
+                Place the entire receipt inside the camera frame.
+              </p>
+            </div>
+
+            <button
+              type="button"
+              id="closeCamera"
+              class="btn btn-sm btn-circle btn-ghost"
+              aria-label="Close camera"
+            >
+              ✕
+            </button>
+          </div>
+
+          <div class="bg-black rounded-xl overflow-hidden">
+            <video
+              id="cameraPreview"
+              autoplay
+              playsinline
+              muted
+              class="w-full max-h-[65vh] object-contain"
+            ></video>
+          </div>
+
+          <p id="cameraMessage" class="text-sm text-base-content/60 mt-3">
+            Starting camera...
+          </p>
+
+          <div class="modal-action">
+            <button
+              type="button"
+              id="captureReceipt"
+              class="btn bg-emerald-900 hover:bg-emerald-950 text-white border-none"
+              disabled
+            >
+              Capture and extract
+            </button>
+
+            <button type="button" id="cancelCamera" class="btn btn-ghost">
+              Cancel
+            </button>
+          </div>
+        </div>
+      </dialog>
+
+      <!-- Expenses -->
+      <section class="card bg-white shadow-sm border border-slate-200">
+        <div class="card-body p-6">
+          <div class="flex flex-wrap justify-between items-center gap-3 mb-5">
+            <div>
+              <h2 class="text-xl font-bold">Recent expenses</h2>
+              <p class="text-sm text-slate-500">Your latest saved receipts</p>
+            </div>
+
+            <span
+              class="badge badge-outline border-emerald-700 text-emerald-800 p-3"
+            >
+              {{ count }} records
+            </span>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="table table-zebra w-full">
+              <thead>
+                <tr class="text-slate-500">
+                  <th>Merchant</th>
+                  <th>Date</th>
+                  <th>Amount</th>
+                  <th>Category</th>
+                </tr>
+              </thead>
+
+              <tbody>
+                {% for expense in expenses %}
+
+                <tr>
+                  <td class="font-semibold">{{ expense.merchant }}</td>
+
+                  <td class="text-slate-500">{{ expense.expense_date }}</td>
+
+                  <td class="font-semibold brand-text">
+                    {{ "%.2f"|format(expense.amount) }} {{ expense.currency }}
+                  </td>
+
+                  <td>
+                    <span class="badge badge-outline border-slate-300">
+                      {{ expense.category }}
+                    </span>
+                  </td>
+                </tr>
+
+                {% else %}
+
+                <tr>
+                  <td colspan="4" class="text-center py-12">
+                    <div class="text-4xl mb-3">▤</div>
+
+                    <p class="font-semibold text-slate-600">No expenses yet</p>
+
+                    <p class="text-sm text-slate-400 mt-1">
+                      Upload your first receipt to get started.
+                    </p>
+                  </td>
+                </tr>
+
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <footer class="text-center text-xs text-slate-400 mt-10">
+        ReceiptAI · Built for smarter expense management
+      </footer>
+    </div>
+
+    <script src="{{ url_for('static', filename='camera.js')}}"></script>
+  </body>
+</html>
